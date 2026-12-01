@@ -3,7 +3,7 @@
 # (from GTX 10xx to RTX 50xx "Blackwell"). Without a GPU the app runs on the CPU.
 --extra-index-url https://download.pytorch.org/whl/cu128
 torch==2.11.0+cu128
-torchvision==0.26.0+cu128
+torchvision==0.29.2
 ultralytics>=8.3
 opencv-python>=4.8
 numpy>=1.26
