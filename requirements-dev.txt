@@ -1,0 +1,14 @@
+# Everything the tests, the training code and the tools/ scripts need, except
+# PyTorch: install torch and torchvision first, for your CPU or GPU, from
+# https://pytorch.org/get-started/locally/ (CI uses the CPU wheels).
+ultralytics>=8.3
+opencv-python>=4.8
+numpy>=1.26
+pandas>=2.0
+pyyaml>=6.0
+tqdm>=4.66
+matplotlib>=3.8
+Pillow>=10.0
+PySide6>=6.6
+pytest>=8.0
+ruff>=0.6

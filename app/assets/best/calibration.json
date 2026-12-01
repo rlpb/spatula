@@ -1,0 +1,8 @@
+{
+  "calibrated_on": "val",
+  "n_samples": 2760,
+  "ready_threshold": 0.6,
+  "ready_threshold_done": 0.9,
+  "ready_f1_flip": 0.6499,
+  "ready_f1_done": 0.5175
+}

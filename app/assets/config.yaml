@@ -1,0 +1,238 @@
+# ============================================================================
+# Pancake Cooking v2 - pipeline configuration
+# ----------------------------------------------------------------------------
+# Deployment target: a SINGLE camera at inference time, at a non-fixed angle.
+# The top and angled views are two observations of the same cooking state,
+# used to teach the model viewpoint-robust features (consistency loss between
+# the two views), not to use two cameras together.
+#
+# This version is rebalanced to fight the observed overfitting (train loss
+# collapsing while the validation loss diverges) and to prioritize the
+# signals that are actually learnable and useful while cooking: side,
+# progress, ready. Time-to-event remains a rough, low-weight estimate,
+# because cooking time varies ~6x between pancakes and depends on heat and
+# pan conditions that are not always visible.
+# ============================================================================
+
+project_root: "."
+
+# These paths are used only by the training scripts. They stay relative so
+# the folder remains self-contained even if the configuration is reused.
+data:
+  dataset_dir: "data"
+  top_dir: "data/top"
+  angled_dir: "data/angled"
+
+# --- YOLO segmentation model that produces the pancake crop (unchanged) ----
+segmentation:
+  model_path: "assets/seg/best.pt"
+  conf: 0.25
+  iou: 0.50
+  imgsz: 768
+  device: auto   # CUDA when available, otherwise the CPU
+  detect_stride_frames: 90
+  crop_size: 256
+  crop_margin: 0.10
+  jpeg_quality: 92
+  cuda_jpeg_encode: true
+  fallback_to_previous_box: true
+  fallback_to_center_crop: true
+  max_missing_mask_ratio: 0.40
+
+# --- Temporal sample generation --------------------------------------------
+# history_sec 12: in live mode the buffer covers `history_sec` seconds of
+# history. 24 s gave a ~22 s warm-up with the same quality as 12 s, so 12 s
+# halves the initial wait and is more responsive. 12 frames over 12 s = ~1 s step.
+# WARNING: changing these values requires rebuilding the samples, the crops
+# and the feature cache (the requested frames change).
+sampling:
+  num_frames_per_clip: 12
+  history_sec: 12.0
+  anchor_stride_sec: 2.0
+  dense_last_seconds: 12.0
+  dense_anchor_stride_sec: 1.0
+  transition_anchor_stride_sec: 0.5
+  max_transition_samples_per_video: 12
+  min_segment_duration_sec: 5.0
+  max_samples_per_video_side: 60
+
+targets:
+  ready_window_sec: 8.0
+  time_regression_mode: "log1p_seconds"
+
+splits:
+  train: 0.70
+  val: 0.15
+  test: 0.15
+  seed: 42
+
+quality:
+  exclude_low_sample_quality: true
+  use_sample_weighting: true
+  quality_weights:
+    bad: 0.4
+    good: 1.0
+    excellent: 1.5
+  target_balance_weighting: true
+  ready_positive_boost: "auto"
+  side_balance_weighting: true
+  view_balance_weighting: true
+  max_target_balance_weight: 6.0
+
+# --- Training ---------------------------------------------------------------
+training:
+  input_size: 224
+  # With the consistency loss each step runs 2 forward passes (view A + view B).
+  # Even so, the measured peak is ~4 GB out of 12.8 GB: a large batch for speed.
+  batch_size: 48
+  gradient_accumulation_steps: 1
+  # 60 epochs (previously 120): the cosine LR actually decays within the run
+  # and the model settles into a better minimum instead of bouncing at a high LR.
+  epochs: 60
+  patience: 15
+  lr: 0.0002
+  # minimum LR fraction at the end of the cosine schedule (does not drop to zero).
+  lr_min_frac: 0.02
+  # the pretrained backbone is updated more slowly than the heads/TCN:
+  # avoids destroying the ImageNet features and reduces overfitting.
+  backbone_lr_mult: 0.3
+  warmup_epochs: 3
+  # stronger weight decay = stronger regularization (previously 0.0005).
+  weight_decay: 0.0015
+  # Windows: tensors shared between workers and the main process use file
+  # mappings bound by the commit limit (page file). With persistent_workers the
+  # training workers stay alive during validation and add up with the
+  # validation workers -> the commit charge explodes (error 1455). Hence
+  # NON-persistent workers (they exit at the end of each epoch and free memory
+  # before validation) and a moderate worker count.
+  num_workers: 4
+  persistent_workers: false
+  prefetch_factor: 2
+  device: 0
+  amp: true
+  compile: true
+  compile_mode: "default"
+  channels_last: true
+  normalize_on_gpu: true
+  cudnn_benchmark: true
+  allow_tf32: true
+  seed: 42
+
+# --- Model ------------------------------------------------------------------
+model:
+  cnn_backbone: "resnet18"
+  pretrained_backbone: true
+  feature_dim: 256
+  side_classes: 3
+  # 3 TCN blocks (dilation 1, 2, 4) already cover the whole 12-frame clip:
+  # more blocks would only add capacity and overfitting.
+  tcn_channels: [256, 256, 256]
+  tcn_kernel_size: 3
+  tcn_dropout: 0.35
+  # dropout on per-frame features before the TCN: regularizes the backbone.
+  feature_dropout: 0.30
+  # NO view embedding: the view is unknown at inference time; giving it to the
+  # model creates view-dependent shortcuts that do not generalize to new angles.
+  use_camera_view_embedding: false
+  # ResNet18 backbone stages to freeze (not trained at all).
+  # Freezing the first blocks trains only the high-level features, a drastic
+  # cut in trainable parameters -> less overfitting.
+  freeze_backbone_stages: ["conv1", "bn1", "layer1", "layer2"]
+  # freeze the WHOLE backbone (required in feature-cache mode; set
+  # automatically by the training script when feature_cache.enable=true).
+  freeze_backbone_full: false
+
+# --- Feature cache (efficient training) -------------------------------------
+# With enable=true the training pipeline precomputes the frozen backbone
+# features for every crop and trains ONLY the head on those vectors.
+# Epochs take seconds -> cheap iteration and ensembling. Inference is unchanged.
+feature_cache:
+  enable: true
+  # lighting profiles in the cache: 1 = clean; >1 = clean + (N-1) variants with
+  # lighting augmentation (gamma/hue/brightness/saturation). Robustness to
+  # different lighting and kitchens (key for reliable side recognition).
+  # The frozen backbone runs once per profile (the cache is slower to build,
+  # but training stays fast).
+  cache_profiles: 4
+
+# feature-space augmentation (used only in feature-cache mode, where pixel
+# augmentation is no longer possible)
+feature_space_aug:
+  noise_std: 0.08
+  time_mask_prob: 0.10
+
+# --- Multi-task loss weights ------------------------------------------------
+# Priority: SIDE (side recognition is the critical point for the user) and
+# progress/ready. The side 2 time (time_to_done) is now estimated from the
+# side 1 duration in the state machine, so its head has a low weight.
+loss_weights:
+  side: 1.0
+  side_class_weights: [1.0, 1.0, 1.2]
+  side_label_smoothing: 0.05
+  progress: 1.5
+  time_to_flip: 0.7
+  time_to_done: 0.3
+  ready: 1.5
+  ready_pos_weight: "auto"
+  ready_pos_weight_max: 4.0
+  consistency: 0.5
+
+# --- Cross-view consistency (core of viewpoint robustness) ------------------
+# For each (pancake, instant) the top and angled views show the same real
+# state: the model must give similar predictions. This also acts as a strong
+# regularizer against overfitting.
+consistency:
+  enable: true
+  progress_weight: 1.0
+  ready_weight: 1.0
+  side_weight: 1.0
+  time_weight: 0.5
+
+# --- Augmentation: realistic domain randomization (view/lighting robustness) -
+augmentation:
+  enable_train_augmentation: true
+  brightness_contrast: true
+  gamma: true
+  hue_saturation: true
+  blur: true
+  noise: true
+  small_rotation: true
+  horizontal_flip: true
+  random_resized_crop: true
+  # perspective: simulates camera angles different from the recorded ones.
+  perspective: true
+
+# --- Inference / state machine (unchanged) ----------------------------------
+prediction:
+  output_stride_sec: 0.5
+  smoothing_window: 8
+  side_switch_window: 4
+  side_switch_threshold: 0.58
+  post_after_transition_threshold: 0.42
+  transition_threshold: 0.45
+  progress_alpha: 0.35
+  max_progress_rise_per_step: 0.08
+  max_progress_drop_per_step: 0.03
+  ready_window: 4
+  ready_threshold: 0.60
+  ready_off_threshold: 0.35
+  ready_min_progress: 0.70
+  # typical side 2 duration (median from the data ~45 s): initial fallback.
+  typical_side2_sec: 45.0
+  # side 2 duration estimated from the OBSERVED side 1 duration (corr ~0.70):
+  # side2 ~ intercept + slope * side1_duration (fit on 111 pancakes). Replaces
+  # the fixed value at flip time -> a much more accurate DONE countdown.
+  side2_from_side1: true
+  side2_intercept: 13.7
+  side2_slope: 0.54
+  # false-flip recovery: if within side_recover_window_sec of the switch to
+  # side 2 the model says PRE with a mean >= threshold, go back to side 1
+  # (fixes early blips without oscillating on real flips).
+  side_recover_threshold: 0.75
+  side_recover_window_sec: 18.0
+
+display:
+  no_pancake_frames_threshold: 1
+  playback_speed_default: 1
+  logo_path: "logo.png"
+  logo_max_height: 80

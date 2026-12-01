@@ -1,0 +1,19 @@
+# Normalise text to LF in the repository. The Windows launchers are the
+# exception: cmd.exe misreads labels and blocks in a .bat file with LF endings.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.mp4 binary
+*.pt binary
+*.ttf binary
+
+# Keep the language statistics about the code, not the paper.
+*.pdf linguist-documentation
+docs/** linguist-documentation

@@ -1,0 +1,53 @@
+name: Dataset access request
+description: Ask for the full SPATULA dataset (111 pancakes, 222 synchronised videos)
+title: "Dataset request: "
+labels: ["dataset"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The repository ships three sample pancakes. The full dataset, 111
+        pancakes recorded from a top and an angled camera with their lifecycle
+        annotations, is shared on request. Tell us who you are and what you
+        would like to use it for, and we will get back to you here.
+
+        This issue is public: do not write an email address or other personal
+        details in it. We will ask for a way to send you the files once the
+        request is agreed.
+
+  - type: input
+    id: who
+    attributes:
+      label: Who is asking
+      description: Your name, or your team, lab or company.
+    validations:
+      required: true
+
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What you would like to use it for
+      description: Research, teaching, a product, a personal project...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: parts
+    attributes:
+      label: What you need
+      multiple: true
+      options:
+        - Videos, top view
+        - Videos, angled view
+        - Lifecycle annotations
+        - Segmentation frames and polygon labels
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Attribution
+      options:
+        - label: I will cite the SPATULA paper in any work that uses the dataset.
+          required: true

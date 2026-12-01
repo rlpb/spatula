@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use SPATULA, its code, models or dataset samples, please cite the paper."
+title: "SPATULA: Segmentation-based Pancake Assessment using Temporal Understanding and Lifecycle Analytics"
+type: software
+license: Apache-2.0
+repository-code: "https://github.com/rlpb/spatula"
+version: 1.0.0
+date-released: "2026-12-01"
+authors:
+  - family-names: Carattoli
+    given-names: Federico
+    alias: rlpb
+    affiliation: "Sapienza University of Rome"
+  - family-names: Cattaneo
+    given-names: Alessandro
+    alias: aleCatt
+    affiliation: "Sapienza University of Rome"
+keywords:
+  - computer vision
+  - video understanding
+  - temporal convolutional networks
+  - instance segmentation
+  - multi-task learning
+  - cooking assistance
+preferred-citation:
+  type: report
+  title: "SPATULA: Segmentation-based Pancake Assessment using Temporal Understanding and Lifecycle Analytics"
+  authors:
+    - family-names: Carattoli
+      given-names: Federico
+    - family-names: Cattaneo
+      given-names: Alessandro
+  institution:
+    name: "Sapienza University of Rome, Department of Computer Science"
+  year: 2026
+  notes: "AI-LAB course project, Bachelor's Degree in Applied Computer Science and Artificial Intelligence (ACSAI)."
+  url: "https://github.com/rlpb/spatula/blob/main/paper/SPATULA_paper.pdf"

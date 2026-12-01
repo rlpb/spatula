@@ -1,0 +1,25 @@
+[project]
+name = "spatula"
+version = "1.0.0"
+description = "Single-camera pancake cooking assistant: YOLO11s-seg crops, a frozen ResNet-18 and a causal TCN that say when to flip and when it is done."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [
+    { name = "Federico Carattoli (rlpb)" },
+    { name = "Alessandro Cattaneo" },
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.pytest.ini_options]
+testpaths = ["app/tests", "training/tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# These scripts put the app folder on sys.path before importing it.
+"app/tests/*.py" = ["E402"]

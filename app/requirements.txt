@@ -1,0 +1,11 @@
+# Pancake Live dependencies (self-contained local environment created by setup.bat).
+# PyTorch CUDA 12.8 build: compatible with any modern NVIDIA GPU
+# (from GTX 10xx to RTX 50xx "Blackwell"). Without a GPU the app runs on the CPU.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+torchvision==0.26.0+cu128
+ultralytics>=8.3
+opencv-python>=4.8
+numpy>=1.26
+pyyaml>=6.0
+PySide6>=6.6

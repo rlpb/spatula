@@ -1,0 +1,7 @@
+pancake_id,camera_view,video_path,fps,frame_count,cook_start_frame,flip_action_start_frame,flip_action_end_frame,pickup_action_start_frame,cook_to_flip_sec,flip_action_sec,flip_to_pickup_sec,quality
+022,top,top/top_022.mp4,30,4015,185,2119,2251,3911,64.467,4.400,55.333,excellent
+022,angled,angled/angled_022.mp4,30,4015,185,2119,2251,3911,64.467,4.400,55.333,excellent
+040,top,top/top_040.mp4,30,2647,178,1710,1779,2542,51.067,2.300,25.433,excellent
+040,angled,angled/angled_040.mp4,30,2647,178,1710,1779,2542,51.067,2.300,25.433,excellent
+056,top,top/top_056.mp4,30,2892,250,1802,1898,2803,51.733,3.200,30.167,excellent
+056,angled,angled/angled_056.mp4,30,2892,250,1802,1898,2803,51.733,3.200,30.167,excellent

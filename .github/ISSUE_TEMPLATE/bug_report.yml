@@ -1,0 +1,64 @@
+name: Bug report
+description: Pancake Live or the training scripts behave differently from what the docs say
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. If this is a security problem, please use the
+        Security tab instead of this form.
+
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options:
+        - Pancake Live (the desktop app)
+        - Training pipeline
+        - Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got instead.
+      placeholder: |
+        1. Ran setup.bat, then run_pancake_live.bat
+        2. Pointed the webcam at the pan
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown at the bottom of the app menu, or the release you downloaded.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: GPU or CPU
+      description: For example "RTX 3060" or "CPU only".
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message or log
+      description: Paste it exactly. The app writes its log to app/logs/pancake_live.log.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed any path, name or picture I did not want to share.
+          required: true

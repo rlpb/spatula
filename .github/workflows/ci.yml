@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check .
+
+  test:
+    name: Tests / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Qt draws the interface off screen, but its platform plugin still loads
+      # these libraries on Linux.
+      - name: Qt runtime libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 libxcb-cursor0
+
+      # The CPU wheels: the app's own requirements pin the CUDA build, which is
+      # several gigabytes and has no GPU to use here.
+      - name: Install PyTorch (CPU)
+        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+      - run: pip install -r requirements-dev.txt
+
+      - name: Unit tests
+        run: python -m pytest -q
+
+      # The unit tests never load the trained weights. This runs the shipped
+      # models on a real sample video, through the app's own decision loop, and
+      # fails unless both prompts fire, and fire in the right window: FLIP before
+      # the cook flipped (60.1 s) and DONE after the flip but before the pickup
+      # (93.4 s), both annotated in dataset/samples/annotations.csv.
+      - name: The shipped models raise FLIP and DONE on a sample
+        shell: bash
+        run: |
+          python tools/replay_video.py dataset/samples/top/top_056.mp4 replay.csv | tee replay.log
+          python - <<'EOF'
+          import csv
+          rows = list(csv.DictReader(open("replay.csv")))
+          first = lambda side: next((float(r["t"]) for r in rows if r["prompt"] == "1" and r["side"] == side), None)
+          flip, done = first("0"), first("1")
+          print(f"FLIP at {flip} s, DONE at {done} s")
+          assert flip is not None and 40.0 <= flip <= 60.1, f"FLIP out of its window: {flip}"
+          assert done is not None and 63.3 <= done <= 93.4, f"DONE out of its window: {done}"
+          EOF
+
+      # Nothing known-vulnerable among the packages a user ends up running.
+      # The CPU builds of torch are not on PyPI, so pip-audit skips them; that
+      # is why there is no --strict.
+      - name: Audit the dependencies
+        if: runner.os == 'Linux'
+        run: |
+          pip install pip-audit
+          pip-audit --desc
+
+  # The scans that every repository of mine runs, kept in one callable file.
+  guards:
+    uses: ./.github/workflows/guards.yml

@@ -1,0 +1,40 @@
+SPATULA
+Segmentation-based Pancake Assessment using Temporal Understanding and
+Lifecycle Analytics
+
+Copyright 2026 rlpb (Federico Carattoli) and Alessandro Cattaneo
+
+This product includes software, trained models, a paper, a presentation and
+dataset samples developed by rlpb and Alessandro Cattaneo
+(https://github.com/rlpb/spatula), originally as a university project for the
+AI-LAB course of the Bachelor's Degree in Applied Computer Science and
+Artificial Intelligence (ACSAI), Sapienza University of Rome, 2026.
+
+If you reuse any part of this repository, keep this NOTICE file with it and
+cite the paper (see CITATION.cff).
+
+Third-party components
+----------------------
+
+The following are used but not redistributed, and remain under their own
+licenses:
+
+* PyTorch and torchvision (BSD-3-Clause). The cooking model uses a ResNet-18
+  backbone initialised from torchvision's ImageNet weights.
+* Ultralytics YOLO (AGPL-3.0, https://github.com/ultralytics/ultralytics).
+  The segmentation model in app/assets/seg/best.pt was fine-tuned from
+  YOLO11s-seg with Ultralytics. Ultralytics licenses its software and models
+  under AGPL-3.0 or a commercial Enterprise license: check those terms before
+  using the segmentation weights or the Ultralytics-based code in a product.
+* OpenCV (Apache-2.0), NumPy (BSD-3-Clause), PySide6 / Qt (LGPL-3.0),
+  Albumentations (MIT), pandas (BSD-3-Clause), PyYAML (MIT).
+
+Redistributed with this product:
+
+* The Poppins typeface in app/assets/fonts/, by the Indian Type Foundry and
+  Jonny Pinhorn, under the SIL Open Font License 1.1 (app/assets/fonts/OFL.txt).
+
+The presentation in presentation/ is built on the ACSAI course template of
+Sapienza University of Rome. The university's name, logo and template design
+belong to Sapienza University of Rome and are not covered by the Apache License
+of this repository.

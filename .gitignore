@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Pancake Live runtime output
+app/logs/
+app/outputs/
+app/.ultralytics/
+
+# Training runs and generated datasets
+training/output/
+training/runs/
+runs/
+build/
+*.cache
+
+# The full dataset is not part of the repository (see dataset/README.md).
+# Only the three samples in dataset/samples/ are tracked.
+dataset/*
+!dataset/README.md
+!dataset/samples/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

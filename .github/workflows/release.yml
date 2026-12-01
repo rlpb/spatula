@@ -1,0 +1,140 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release"
+        required: true
+
+# Read-only by default. The job that writes to the release asks for it below.
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  # The same scans the push workflow runs, on the commit about to be published.
+  guards:
+    uses: ./.github/workflows/guards.yml
+    with:
+      ref: ${{ github.event.inputs.tag || github.ref_name }}
+
+  release:
+    needs: guards
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and attach the files
+      id-token: write # mint the short-lived certificate the attestation is signed with
+      attestations: write # store the attestation next to the repository
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: The tag, the version numbers and the changelog must agree
+        shell: bash
+        run: |
+          version="${TAG#v}"
+          project=$(grep -m1 '^version *= *"' pyproject.toml | cut -d'"' -f2)
+          app=$(grep -m1 '^APP_VERSION *= *"' app/app.py | cut -d'"' -f2)
+          citation=$(grep -m1 '^version:' CITATION.cff | awk '{print $2}')
+          echo "tag $version, pyproject $project, app $app, CITATION.cff $citation"
+          for declared in "$project" "$app" "$citation"; do
+            if [ "$version" != "$declared" ]; then
+              echo "::error::the tag says $version but a version file says $declared"
+              exit 1
+            fi
+          done
+          if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+
+      # The app folder as a user unzips it: code, models, fonts, launchers, the
+      # license and notice, and the three sample pancakes to try it without a
+      # stove. The PDFs are attached as they are in the repository.
+      - name: Assemble the release files
+        shell: bash
+        run: |
+          version="${TAG#v}"
+          name="Pancake-Live-$version-windows"
+          mkdir -p "stage/$name" dist
+          cp -r app/. "stage/$name/"
+          cp LICENSE NOTICE "stage/$name/"
+          mkdir -p "stage/$name/samples"
+          cp -r dataset/samples/. "stage/$name/samples/"
+          (cd stage && zip -qr "../dist/$name.zip" "$name")
+          cp paper/SPATULA_paper.pdf dist/SPATULA-paper.pdf
+          cp presentation/SPATULA_presentation.pdf dist/SPATULA-presentation.pdf
+          (cd dist && sha256sum * | sort -k2 > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      # Says which workflow, in which repository, at which commit produced these
+      # bytes, checkable with: gh attestation verify <file> --repo rlpb/spatula
+      - name: Attest where the files came from
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            dist/*.zip
+            dist/*.pdf
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version="${TAG#v}"
+          # Written notes, not generated ones.
+          body=$(awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found && /^\[/ { exit }
+            found { print }
+          ' CHANGELOG.md)
+          if [ -z "$(echo "$body" | tr -d '[:space:]')" ]; then
+            echo "::error::CHANGELOG.md has a heading for $version but nothing under it"
+            exit 1
+          fi
+          gh release create "$TAG" --draft --title "SPATULA $TAG" --notes "$body" dist/*
+
+      # Still a draft here, so a failure stops it before anyone can download it.
+      # It does to the files as GitHub serves them what SECURITY.md tells a user
+      # to do, plus a negative control: a changed byte must fail both checks.
+      - name: Verify what a user will download, before it is public
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          mkdir verify && cd verify
+          gh release download "$TAG" --pattern '*'
+          sha256sum -c SHA256SUMS.txt
+          for f in *.zip *.pdf; do
+            ok=0
+            for attempt in 1 2 3 4 5 6; do
+              if gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" > /dev/null; then ok=1; break; fi
+              sleep 10
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "::error::the attestation of $f does not verify"
+              exit 1
+            fi
+            echo "$f: attestation verified"
+          done
+          cp SPATULA-paper.pdf tampered.pdf && printf 'x' >> tampered.pdf
+          if gh attestation verify tampered.pdf --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::a modified file passed the attestation check"
+            exit 1
+          fi
+          if sha256sum tampered.pdf | grep -q "$(grep SPATULA-paper.pdf SHA256SUMS.txt | cut -d' ' -f1)"; then
+            echo "::error::a modified file has the published checksum"
+            exit 1
+          fi
+          echo "negative controls failed as they should"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$TAG" --draft=false

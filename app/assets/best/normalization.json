@@ -1,0 +1,4 @@
+{
+  "image_normalization": "imagenet",
+  "time_regression_mode": "log1p_seconds"
+}
