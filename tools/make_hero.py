@@ -122,7 +122,7 @@ def draw(theme: str, top: list[dict], angled: list[dict], ev: dict, disc_imgs: l
            font=font("InstrumentSans-Regular", 22), fill=c["muted"], anchor="ls")
     mono = font("IBMPlexMono-Regular", 12.5)
     d.text((s(W - M), s(70)), "AI-LAB  /  SAPIENZA UNIVERSITY OF ROME  /  2026", font=mono, fill=c["muted"], anchor="rs")
-    d.text((s(W - M), s(92)), f"PANCAKE {PID}  /  REAL MODEL OUTPUT", font=mono, fill=c["muted"], anchor="rs")
+    d.text((s(W - M), s(92)), "ONE PANCAKE FROM THE DATASET  /  REAL MODEL OUTPUT", font=mono, fill=c["muted"], anchor="rs")
 
     # The discs: the time axis, from batter to golden.
     disc_y, disc_d = 318, 34
