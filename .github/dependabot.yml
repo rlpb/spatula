@@ -11,7 +11,18 @@ updates:
     directories:
       - "/app"
       - "/training"
+      - "/"
     schedule:
       interval: monthly
+    # The requirements are minimum versions. Raising a minimum that is already
+    # satisfied changes nothing that gets installed and only excludes working
+    # environments, so a range is widened only when a new release falls outside.
+    versioning-strategy: increase-if-necessary
+    ignore:
+      # The app pins torch and torchvision to a matching CUDA 12.8 build pair.
+      # Bumping one of them alone, or dropping the +cu128 suffix, breaks
+      # setup.bat; the pair is updated together, by hand, after testing.
+      - dependency-name: "torch"
+      - dependency-name: "torchvision"
     commit-message:
       prefix: "deps"
