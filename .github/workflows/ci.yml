@@ -94,3 +94,6 @@ jobs:
   # The scans that every repository of mine runs, kept in one callable file.
   guards:
     uses: ./.github/workflows/guards.yml
+    with:
+      # Alessandro Cattaneo, co-author, through his GitHub noreply address.
+      extra-identities: '[^<]+ <146674772\+aleCatt@users\.noreply\.github\.com>'

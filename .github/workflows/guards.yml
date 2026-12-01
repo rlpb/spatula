@@ -30,6 +30,14 @@ on:
         required: false
         type: string
         default: ""
+      extra-identities:
+        description: >
+          Extra commit identities allowed in this repository, as an extended
+          regular expression alternation matching "Name <email>", for example
+          the GitHub noreply address of a co-author. Empty means rlpb and bots only.
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -171,10 +179,15 @@ jobs:
 
       - name: Every commit and tag carries only the project identity
         shell: bash
+        env:
+          EXTRA_IDENTITIES: ${{ inputs.extra-identities }}
         run: |
           # Commit authors, committers and tag signers are metadata, so none of the scans
           # above can see them, and once public they only come out by rewriting history.
-          allowed='^(rlpb <[0-9]+\+rlpb@users\.noreply\.github\.com>|dependabot\[bot\] <[0-9]+\+dependabot\[bot\]@users\.noreply\.github\.com>|github-actions\[bot\] <[0-9]+\+github-actions\[bot\]@users\.noreply\.github\.com>|GitHub <noreply@github\.com>)$'
+          identities='rlpb <[0-9]+\+rlpb@users\.noreply\.github\.com>|dependabot\[bot\] <[0-9]+\+dependabot\[bot\]@users\.noreply\.github\.com>|github-actions\[bot\] <[0-9]+\+github-actions\[bot\]@users\.noreply\.github\.com>|GitHub <noreply@github\.com>'
+          # A repository with co-authors names their noreply addresses; never a private one.
+          if [ -n "$EXTRA_IDENTITIES" ]; then identities="$identities|$EXTRA_IDENTITIES"; fi
+          allowed="^($identities)\$"
 
           # The filter has to refuse a stranger and accept the project identity, or an
           # empty result below proves nothing.

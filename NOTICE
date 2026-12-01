@@ -33,6 +33,9 @@ Redistributed with this product:
 
 * The Poppins typeface in app/assets/fonts/, by the Indian Type Foundry and
   Jonny Pinhorn, under the SIL Open Font License 1.1 (app/assets/fonts/OFL.txt).
+* Instrument Serif, Instrument Sans (The Instrument Project Authors) and IBM
+  Plex Mono (IBM Corp.) in tools/fonts/, used to draw the README header, under
+  the SIL Open Font License 1.1 (the OFL files next to them).
 
 The presentation in presentation/ is built on the ACSAI course template of
 Sapienza University of Rome. The university's name, logo and template design

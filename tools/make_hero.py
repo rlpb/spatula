@@ -1,207 +1,213 @@
-"""Draw the README header: one real pancake, the real model output, both cameras.
+"""Draw the README header from one real pancake and the real model output.
 
-Outputs ``docs/hero-light.png`` and ``docs/hero-dark.png`` (the README picks
-the one matching GitHub's theme) and ``docs/social-preview.png``.
+A row of discs cut from sample pancake 056, one every three seconds of
+cooking, is the time axis: it goes from raw batter to a golden pancake.
+Under it, the readiness the model computes from the top camera and,
+separately, from the angled camera. FLIP and DONE are the instants Pancake
+Live raised them; the cook's own actions come from the annotations.
 
-The picture is built only from data in this repository:
-
-* the crops come from Pancake Live's YOLO cropper run on
-  ``dataset/samples/top/top_056.mp4``;
-* the two readiness curves are the output of ``tools/replay_video.py`` on the
-  top and on the angled video of the same pancake, run separately;
-* the shaded sides and the cook's own actions come from
-  ``dataset/samples/annotations.csv``.
+Outputs ``docs/hero-light.png``, ``docs/hero-dark.png`` (the README picks the
+one matching GitHub's theme) and ``docs/social-preview.png``.
 
     python tools/replay_video.py dataset/samples/top/top_056.mp4    build/replay_top_056.csv
     python tools/replay_video.py dataset/samples/angled/angled_056.mp4 build/replay_angled_056.csv
     python tools/make_hero.py build/replay_top_056.csv build/replay_angled_056.csv
 
-Requires the app's dependencies (app/requirements.txt) and matplotlib.
+Requires opencv-python, numpy and Pillow. The fonts are in tools/fonts/.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
-import logging
-import sys
 from pathlib import Path
 
 import cv2
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib import font_manager  # noqa: E402
-from matplotlib.patches import FancyBboxPatch  # noqa: E402
-from PIL import Image  # noqa: E402
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-FONTS = ROOT / "app" / "assets" / "fonts"
 DOCS = ROOT / "docs"
-
+FONTS = Path(__file__).resolve().parent / "fonts"
 PID = "056"
-CROP_TIMES = [12, 38, 55, 76, 90]
-GREEN = "#22B262"
-ORANGE = "#F0682C"
 
-# Backgrounds are GitHub's own page colours, so the header has no visible edge.
+SCALE = 2
+W, H = 1600, 640
+M = 88  # outer margin
+
+# GitHub's own page colours, so the header has no visible edge.
 THEMES = {
-    "light": {"bg": "#FFFFFF", "ink": "#1F2328", "muted": "#7D8590", "side": "#FBF3E6",
-              "flip": "#F2EADF", "curve": "#2B1B0E", "glow": "#E8A04A", "angled": "#D08A2C",
-              "accent": "#C46618"},
-    "dark": {"bg": "#0D1117", "ink": "#F0F6FC", "muted": "#8B949E", "side": "#1B1A17",
-             "flip": "#24211C", "curve": "#F7E2BF", "glow": "#E8A04A", "angled": "#E0A24A",
-             "accent": "#F0923C"},
+    "light": {"bg": (255, 255, 255), "ink": (31, 35, 40), "muted": (110, 119, 129), "rule": (216, 222, 228),
+              "curve": (31, 35, 40), "angled": (196, 128, 44), "flip": (26, 127, 55), "done": (207, 74, 28)},
+    "dark": {"bg": (13, 17, 23), "ink": (230, 237, 243), "muted": (125, 133, 144), "rule": (48, 54, 61),
+             "curve": (230, 237, 243), "angled": (227, 161, 79), "flip": (63, 185, 80), "done": (240, 136, 62)},
 }
+
+
+def s(v: float) -> int:
+    return int(round(v * SCALE))
+
+
+def font(name: str, size: float) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(FONTS / f"{name}.ttf"), s(size))
 
 
 def load_replay(path: Path) -> list[dict]:
     with open(path, newline="") as f:
-        return [
-            {"t": float(r["t"]), "side": int(r["side"]), "phase": r["phase"],
-             "readiness": float(r["readiness"]), "prompt": int(r["prompt"])}
-            for r in csv.DictReader(f)
-        ]
+        return list(csv.DictReader(f))
 
 
 def load_events() -> dict[str, float]:
     with open(ROOT / "dataset" / "samples" / "annotations.csv", newline="") as f:
         row = next(r for r in csv.DictReader(f) if r["pancake_id"] == PID and r["camera_view"] == "top")
-    fps = float(row["fps"])
     keys = ("cook_start", "flip_action_start", "flip_action_end", "pickup_action_start")
-    return {k: int(row[f"{k}_frame"]) / fps for k in keys}
+    return {k: int(row[f"{k}_frame"]) / float(row["fps"]) for k in keys}
 
 
-def crops_at(times: list[float], app_dir: Path) -> list:
-    sys.path.insert(0, str(app_dir))
-    sys.path.insert(0, str(app_dir / "engine"))
-    import app as live  # noqa: E402
+def first_prompt(rows: list[dict], side: str) -> float:
+    return next(float(r["t"]) for r in rows if r["prompt"] == "1" and r["side"] == side)
 
-    _cfg, _device, _model, cropper = live.InferenceThread._load(None, logging.getLogger("hero"))
+
+def discs(rows: list[dict], times: list[float], size_px: int) -> list[Image.Image]:
+    """Cut a disc from inside the pancake box the cropper found at each instant."""
     cap = cv2.VideoCapture(str(ROOT / "dataset" / "samples" / "top" / f"top_{PID}.mp4"))
     out = []
     for t in times:
+        row = min(rows, key=lambda r: abs(float(r["t"]) - t))
+        x1, y1, x2, y2 = (int(v) for v in row["bbox"].split())
         cap.set(cv2.CAP_PROP_POS_FRAMES, int(round(t * 30)))
         ok, frame = cap.read()
         if not ok:
             raise RuntimeError(f"no frame at {t} s")
-        crop, _info = cropper.crop_pancake(frame, force_detect=True)
-        out.append(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
+        cx, cy, r = (x1 + x2) / 2, (y1 + y2) / 2, min(x2 - x1, y2 - y1) * 0.40
+        crop = frame[int(cy - r):int(cy + r), int(cx - r):int(cx + r)]
+        crop = cv2.resize(crop, (size_px, size_px), interpolation=cv2.INTER_AREA)
+        img = Image.fromarray(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
+        mask = Image.new("L", (size_px * 4, size_px * 4), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, size_px * 4 - 1, size_px * 4 - 1), fill=255)
+        img.putalpha(mask.resize((size_px, size_px), Image.LANCZOS))
+        out.append(img)
     cap.release()
     return out
 
 
-def first_prompt(rows: list[dict], side: int) -> float:
-    return next(r["t"] for r in rows if r["prompt"] and r["side"] == side)
+def dashed(d: ImageDraw.ImageDraw, pts: list[tuple[float, float]], color, width: float, on: float, off: float):
+    """Draw a polyline as dashes of constant length along its arc."""
+    pts = np.array(pts, dtype=float)
+    seg = np.hypot(*np.diff(pts, axis=0).T)
+    arc = np.concatenate([[0], np.cumsum(seg)])
+    pos, drawing = 0.0, True
+    while pos < arc[-1]:
+        end = min(pos + (on if drawing else off), arc[-1])
+        if drawing:
+            xs = np.interp(np.linspace(pos, end, 6), arc, pts[:, 0])
+            ys = np.interp(np.linspace(pos, end, 6), arc, pts[:, 1])
+            d.line([(s(x), s(y)) for x, y in zip(xs, ys)], fill=color, width=s(width), joint="curve")
+        pos, drawing = end, not drawing
 
 
-def segments(rows: list[dict]):
-    """Split a curve at the side change so the two sides are drawn apart."""
-    for side in (0, 1):
-        pts = [(r["t"], r["readiness"] * 100) for r in rows if r["side"] == side and r["phase"] != "transition"]
-        if pts:
-            xs, ys = zip(*pts)
-            yield list(xs), list(ys)
-
-
-def draw(theme: str, top: list[dict], angled: list[dict], ev: dict, crops: list, output: Path) -> None:
+def draw(theme: str, top: list[dict], angled: list[dict], ev: dict, disc_imgs: list, times: list) -> Image.Image:
     c = THEMES[theme]
-    t_end = max(r["t"] for r in top)
-    flip_t, done_t = first_prompt(top, 0), first_prompt(top, 1)
+    img = Image.new("RGB", (s(W), s(H)), c["bg"])
+    d = ImageDraw.Draw(img)
+    t_start, t_end = times[0], ev["pickup_action_start"]
+    x0, x1 = M + 17, W - M - 17  # the first and the last disc sit on the margins
 
-    W, H = 16.0, 7.6
-    fig = plt.figure(figsize=(W, H), dpi=150, facecolor=c["bg"])
-    left, right = 0.06, 0.94
+    def x_at(t: float) -> float:
+        return x0 + (x1 - x0) * (t - t_start) / (t_end - t_start)
 
-    # Header.
-    fig.text(left, 0.89, "AI-LAB PROJECT  ·  SAPIENZA UNIVERSITY OF ROME  ·  2026", fontsize=12,
-             fontweight="semibold", color=c["accent"], va="center")
-    fig.text(left - 0.004, 0.775, "SPATULA", fontsize=68, fontweight="bold", color=c["ink"], va="center")
-    fig.text(left, 0.66, "One camera on the pan. It tells you when to flip, and when the pancake is done.",
-             fontsize=17, color=c["muted"], va="center")
+    # Header: the name, one line on what it does, and where it comes from.
+    d.text((s(M - 4), s(148)), "SPATULA", font=font("InstrumentSerif-Regular", 112), fill=c["ink"], anchor="ls")
+    d.text((s(M), s(196)), "One camera on the pan tells you when to flip, and when it is done.",
+           font=font("InstrumentSans-Regular", 22), fill=c["muted"], anchor="ls")
+    mono = font("IBMPlexMono-Regular", 12.5)
+    d.text((s(W - M), s(70)), "AI-LAB  /  SAPIENZA UNIVERSITY OF ROME  /  2026", font=mono, fill=c["muted"], anchor="rs")
+    d.text((s(W - M), s(92)), f"PANCAKE {PID}  /  REAL MODEL OUTPUT", font=mono, fill=c["muted"], anchor="rs")
 
-    # Chart, with no axes: the curve is the picture.
-    ax = fig.add_axes([left, 0.13, right - left, 0.25], facecolor=c["bg"])
-    ax.set_xlim(0, t_end)
-    ax.set_ylim(0, 104)
-    ax.set_axis_off()
-    ax.plot([0, t_end], [0, 0], color=c["muted"], lw=0.8, alpha=0.5, zorder=1)
-    ax.axhline(80, color=c["muted"], lw=0.9, ls=(0, (1.5, 4)), alpha=0.8, zorder=1)
-    ax.text(0.5, 84, "80 % threshold", fontsize=10, color=c["muted"], va="bottom")
+    # The discs: the time axis, from batter to golden.
+    disc_y, disc_d = 318, 34
+    for t, im in zip(times, disc_imgs):
+        img.paste(im, (s(x_at(t) - disc_d / 2), s(disc_y - disc_d / 2)), im)
 
-    for xs, ys in segments(angled):
-        ax.plot(xs, ys, color=c["angled"], lw=1.8, ls=(0, (3, 2.4)), zorder=3, solid_capstyle="round")
-    for xs, ys in segments(top):
-        ax.plot(xs, ys, color=c["curve"], lw=3.4, zorder=4, solid_capstyle="round", solid_joinstyle="round")
+    # Readiness band.
+    top_y, base_y = 404, 548
 
-    for t, color, word in ((flip_t, GREEN, "FLIP"), (done_t, ORANGE, "DONE")):
-        ax.plot([t, t], [0, 106], color=color, lw=1.6, zorder=5, solid_capstyle="butt")
-        ax.add_patch(FancyBboxPatch((t - 3.6, 106), 7.2, 13, boxstyle="round,pad=0,rounding_size=3.4",
-                                    color=color, clip_on=False, zorder=6, mutation_aspect=0.9))
-        ax.text(t, 112.5, word, fontsize=12.5, fontweight="bold", color="white", ha="center", va="center",
-                zorder=7, clip_on=False)
+    def y_at(v: float) -> float:
+        return base_y - (base_y - top_y) * v
 
-    # The cook's own actions, from the annotations, as ticks under the baseline.
-    for t, label in ((ev["flip_action_start"], "cook flips"), (ev["pickup_action_start"], "cook takes it off")):
-        ax.plot([t, t], [-7, 0], color=c["muted"], lw=1.2, clip_on=False)
-        ax.text(t, -11, label, fontsize=10, color=c["muted"], ha="center", va="top", clip_on=False)
+    d.line((s(M), s(base_y), s(W - M), s(base_y)), fill=c["rule"], width=s(1))
+    yt = y_at(0.8)
+    for xx in np.arange(M, W - M, 7):
+        d.line((s(xx), s(yt), s(min(xx + 2, W - M)), s(yt)), fill=c["rule"], width=s(1))
+    d.text((s(M), s(yt - 7)), "0.80", font=font("IBMPlexMono-Regular", 11), fill=c["muted"], anchor="ls")
 
-    # Legend, one line.
-    y = 0.045
-    for x, style, color, lw, text in (
-        (left, "-", c["curve"], 3.4, "top camera"),
-        (left + 0.13, (0, (3, 2.4)), c["angled"], 1.8, "angled camera, same pancake, run separately"),
-    ):
-        fig.add_artist(plt.Line2D([x, x + 0.025], [y, y], color=color, lw=lw, ls=style,
-                                  transform=fig.transFigure, solid_capstyle="round"))
-        fig.text(x + 0.032, y, text, fontsize=11, color=c["muted"], va="center")
-    fig.text(right, y, f"Pancake {PID}, real model output", fontsize=11, color=c["muted"], ha="right",
-             va="center")
+    def curve(rows: list[dict], side: str):
+        return [(x_at(float(r["t"])), y_at(float(r["readiness"]))) for r in rows
+                if r["side"] == side and r["phase"] != "transition" and t_start <= float(r["t"]) <= t_end]
 
-    # Crops, each above the instant it was taken, with rounded corners.
-    size = 0.068
-    ax_w = right - left
-    for t, img in zip(CROP_TIMES, crops):
-        cx = left + ax_w * t / t_end
-        sub = fig.add_axes([cx - size / 2, 0.425, size, size * W / H])
-        shown = sub.imshow(img)
-        clip = FancyBboxPatch((0.02, 0.02), 0.96, 0.96, boxstyle="round,pad=0,rounding_size=0.16",
-                              transform=sub.transAxes, facecolor="none", edgecolor="none")
-        sub.add_patch(clip)
-        shown.set_clip_path(clip)
-        sub.set_axis_off()
+    for side in ("0", "1"):
+        dashed(d, curve(angled, side), c["angled"], 1.6, 6, 4)
+    for side in ("0", "1"):
+        pts = curve(top, side)
+        d.line([(s(x), s(y)) for x, y in pts], fill=c["curve"], width=s(2.4), joint="curve")
 
-    fig.savefig(output, facecolor=c["bg"], dpi=150)
-    plt.close(fig)
+    # FLIP and DONE: a hairline through the disc of that instant, down to the base.
+    for t, color, word in ((first_prompt(top, "0"), c["flip"], "FLIP"), (first_prompt(top, "1"), c["done"], "DONE")):
+        x = x_at(t)
+        near = min(times, key=lambda v: abs(v - t))
+        xn = x_at(near)
+        r = disc_d / 2 + 5
+        d.ellipse((s(xn - r), s(disc_y - r), s(xn + r), s(disc_y + r)), outline=color, width=s(1.6))
+        d.line((s(x), s(disc_y + r + 6), s(x), s(base_y)), fill=color, width=s(1.4))
+        d.text((s(x), s(disc_y - r - 14)), f"{word}  {t:.1f} s", font=font("IBMPlexMono-Regular", 13),
+               fill=color, anchor="ms")
+
+    # The cook's own actions, as ticks under the base.
+    small = font("IBMPlexMono-Regular", 11.5)
+    for t, label, anchor in ((ev["flip_action_start"], "cook flips", "ms"),
+                             (ev["pickup_action_start"], "cook takes it off", "rs")):
+        x = x_at(t)
+        d.line((s(x), s(base_y), s(x), s(base_y + 7)), fill=c["muted"], width=s(1))
+        tx = W - M if anchor == "rs" else x
+        d.text((s(tx), s(base_y + 24)), f"{label} {t:.1f} s", font=small, fill=c["muted"], anchor=anchor)
+
+    # Legend.
+    ly = 606
+    d.line((s(M), s(ly - 4), s(M + 26), s(ly - 4)), fill=c["curve"], width=s(2.4))
+    d.text((s(M + 36), s(ly)), "top camera", font=small, fill=c["muted"], anchor="ls")
+    lx = M + 160
+    dashed(d, [(lx, ly - 4), (lx + 26, ly - 4)], c["angled"], 1.6, 6, 4)
+    d.text((s(lx + 36), s(ly)), "angled camera, run separately", font=small, fill=c["muted"], anchor="ls")
+    d.text((s(W - M), s(ly)), "readiness, 0 to 1", font=small, fill=c["muted"], anchor="rs")
+    return img
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Draw the README header from the replay CSVs.")
     parser.add_argument("top_csv", type=Path)
     parser.add_argument("angled_csv", type=Path)
-    parser.add_argument("--app-dir", type=Path, default=ROOT / "app")
     args = parser.parse_args()
-
-    for name in ("Regular", "SemiBold", "Bold"):
-        font_manager.fontManager.addfont(str(FONTS / f"Poppins-{name}.ttf"))
-    plt.rcParams["font.family"] = "Poppins"
 
     top = load_replay(args.top_csv)
     angled = load_replay(args.angled_csv)
     ev = load_events()
-    crops = crops_at(CROP_TIMES, args.app_dir.resolve())
+    # One disc about every three seconds while the pancake is in the pan, none during
+    # the flip. The step is chosen so that a disc falls exactly on FLIP and on DONE.
+    flip_t, done_t = first_prompt(top, "0"), first_prompt(top, "1")
+    step = (done_t - flip_t) / round((done_t - flip_t) / 3.0)
+    first = flip_t - step * int((flip_t - ev["cook_start"] - 0.5) // step)
+    times = [float(t) for t in np.arange(first, ev["pickup_action_start"] - 0.5, step)
+             if not (ev["flip_action_start"] - 0.5 <= t <= ev["flip_action_end"] + 0.5)]
+    disc_imgs = discs(top, times, s(34))
+
     for theme in THEMES:
-        draw(theme, top, angled, ev, crops, DOCS / f"hero-{theme}.png")
+        draw(theme, top, angled, ev, disc_imgs, list(times)).save(DOCS / f"hero-{theme}.png", optimize=True)
         print(f"docs/hero-{theme}.png written")
 
-    # The social card: the dark header, fitted to GitHub's 1280 x 640.
     hero = Image.open(DOCS / "hero-dark.png").convert("RGB")
     card = Image.new("RGB", (1280, 640), THEMES["dark"]["bg"])
     fitted = hero.resize((1280, round(hero.height * 1280 / hero.width)), Image.LANCZOS)
-    if fitted.height > 640:
-        fitted = hero.resize((round(hero.width * 640 / hero.height), 640), Image.LANCZOS)
-    card.paste(fitted, ((1280 - fitted.width) // 2, (640 - fitted.height) // 2))
+    card.paste(fitted, (0, (640 - fitted.height) // 2))
     card.save(DOCS / "social-preview.png", optimize=True)
     print("docs/social-preview.png written")
     return 0

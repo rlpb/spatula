@@ -22,6 +22,8 @@ jobs:
     uses: ./.github/workflows/guards.yml
     with:
       ref: ${{ github.event.inputs.tag || github.ref_name }}
+      # Alessandro Cattaneo, co-author, through his GitHub noreply address.
+      extra-identities: '[^<]+ <146674772\+aleCatt@users\.noreply\.github\.com>'
 
   release:
     needs: guards
