@@ -221,8 +221,9 @@ L'interfaccia è in inglese. Entrambi i modelli addestrati sono inclusi.
 
 1. Installa [Python](https://www.python.org/downloads/) dalla 3.10 alla 3.13,
    spuntando *Add python.exe to PATH*.
-2. Scarica il sorgente dall'[ultima release](https://github.com/rlpb/spatula/releases/latest)
-   (o clona il repository) e apri la cartella `app`.
+2. Scarica `Pancake-Live-<versione>-windows.zip` dall'[ultima release](https://github.com/rlpb/spatula/releases/latest)
+   ed estrailo (oppure clona il repository e apri la cartella `app`). Lo zip
+   contiene anche i tre video campione, in `samples\`.
 3. Doppio clic su `setup.bat`, una volta sola. Crea un ambiente privato in
    `app\.venv` e installa PyTorch, Ultralytics, OpenCV e PySide6, circa 3 GB.
 4. Doppio clic su `run_pancake_live.bat`, inquadra la padella e tocca lo
@@ -230,8 +231,9 @@ L'interfaccia è in inglese. Entrambi i modelli addestrati sono inclusi.
 
 Se c'è una GPU NVIDIA viene usata (qualsiasi scheda dalla serie GTX 10 alla
 RTX 50); altrimenti l'app gira sulla CPU. Niente fornello a portata di mano?
-Apri il menu, scegli **Load offline video** e prendi uno dei campioni in
-`dataset\samples\`: viene riprodotto a velocità reale, come se fosse dal vivo.
+Apri il menu, scegli **Load offline video** e prendi uno dei video campione
+(`samples\` nello zip, `dataset\samples\` nel repository): viene riprodotto a
+velocità reale, come se fosse dal vivo.
 
 Altro in [`app/README.md`](app/README.md) (in inglese): comandi,
 impostazioni, registrazioni e come viene presa la decisione.

@@ -211,9 +211,10 @@ and it shows the current side, a readiness ring, a hold bar, and a full-screen
 
 1. Install [Python](https://www.python.org/downloads/) 3.10 to 3.13, ticking
    *Add python.exe to PATH*.
-2. Download the source from the
-   [latest release](https://github.com/rlpb/spatula/releases/latest) (or clone
-   the repository) and open the `app` folder.
+2. Download `Pancake-Live-<version>-windows.zip` from the
+   [latest release](https://github.com/rlpb/spatula/releases/latest) and unzip
+   it (or clone the repository and open the `app` folder). The zip also holds
+   the three sample videos, in `samples\`.
 3. Double-click `setup.bat` once. It creates a private environment in
    `app\.venv` and installs PyTorch, Ultralytics, OpenCV and PySide6, about
    3 GB.
@@ -221,8 +222,9 @@ and it shows the current side, a readiness ring, a hold bar, and a full-screen
 
 An NVIDIA GPU is used when present (any card from the GTX 10 series to the
 RTX 50 series); otherwise the app runs on the CPU. No stove at hand? Open the
-menu, choose **Load offline video** and pick one of the samples in
-`dataset\samples\`: it plays at real speed, as if it were live.
+menu, choose **Load offline video** and pick one of the sample videos
+(`samples\` in the zip, `dataset\samples\` in the repository): it plays at
+real speed, as if it were live.
 
 More in [`app/README.md`](app/README.md): controls, settings, recordings and
 how the decision works.
