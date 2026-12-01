@@ -333,7 +333,7 @@ name and logo are not covered by this license. Details in [`NOTICE`](NOTICE).
 
 - **Federico Carattoli** ([@rlpb](https://github.com/rlpb))
 - **Alessandro Cattaneo** ([@aleCatt](https://github.com/aleCatt))
-
+ 
 Built with PyTorch, Ultralytics YOLO, OpenCV, Albumentations and PySide6.
 Questions and ideas are welcome in the
 [issues](https://github.com/spatula-ai/spatula/issues); see
