@@ -7,4 +7,4 @@ pandas>=2.0
 pyyaml>=6.0
 tqdm>=4.66
 matplotlib>=3.8
-albumentations>=1.4   # only for the offline augmentation in 1_train_segmentation.py
+albumentations>=2.0.8   # only for the offline augmentation in 1_train_segmentation.py
