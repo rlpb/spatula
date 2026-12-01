@@ -45,9 +45,10 @@ none is a screen capture. The commands are listed in the README, under
   writes what the app would have shown, step by step, to a CSV.
 - `tools/make_screenshots.py`: the app's real window, drawn off screen with
   `QWidget.grab()` on sample frames and the values from that CSV.
-- `tools/make_hero.py` and `tools/make_pipeline_figure.py`: the header chart
-  and the pipeline figure, from the same data.
-- `docs/social-preview.png` is `docs/hero.png` fitted to 1280 x 640.
+- `tools/make_hero.py`: the header chart, in a light and a dark version, and
+  `docs/social-preview.png` from the dark one.
+- `tools/make_pipeline_figure.py`: the pipeline figure, from the same data.
+- `tools/make_paper_preview.py`: the six pages of the paper, from the PDF.
 
 If you change the interface or the model, regenerate them all and look at every
 image before committing it.

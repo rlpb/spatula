@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="docs/hero.png" alt="SPATULA: la prontezza stimata dal modello per un pancake reale, dalla pastella alla cottura completa, con gli avvisi FLIP e DONE e la stessa curva da una seconda camera" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.png">
+  <img src="docs/hero-light.png" alt="SPATULA: la prontezza calcolata dal modello per un pancake reale, dalla pastella alla cottura completa, con gli avvisi FLIP e DONE, per la camera dall'alto e quella angolata" width="100%">
+</picture>
 
 [![CI](https://github.com/rlpb/spatula/actions/workflows/ci.yml/badge.svg)](https://github.com/rlpb/spatula/actions/workflows/ci.yml)
 [![Licenza: Apache 2.0](https://img.shields.io/badge/licenza-Apache%202.0-black.svg)](LICENSE)
@@ -11,7 +14,7 @@
 
 **Segmentation-based Pancake Assessment using Temporal Understanding and Lifecycle Analytics**
 
-[Paper](paper/SPATULA_paper.pdf) · [Slide](presentation/SPATULA_presentation.pdf) · [Come funziona](#come-funziona) · [Risultati](#risultati) · [Dataset](#dataset) · [Pancake Live](#pancake-live) · [English](README.md)
+[Paper](#paper) · [Slide](presentation/SPATULA_presentation.pdf) · [Come funziona](#come-funziona) · [Risultati](#risultati) · [Dataset](#dataset) · [Pancake Live](#pancake-live) · [English](README.md)
 
 </div>
 
@@ -42,6 +45,42 @@ secondo l'uno dall'altro.
 > [paper](paper/SPATULA_paper.pdf) e la
 > [presentazione](presentation/SPATULA_presentation.pdf) in questo repository
 > sono quelli consegnati per l'esame, senza modifiche.
+
+## Paper
+
+<div align="center">
+<a href="paper/SPATULA_paper.pdf"><img src="docs/paper-pages.png" alt="Le sei pagine del paper SPATULA" width="100%"></a>
+
+**[SPATULA: Segmentation-based Pancake Assessment using Temporal Understanding and Lifecycle Analytics](paper/SPATULA_paper.pdf)**
+<br>
+Federico Carattoli, Alessandro Cattaneo · Sapienza Università di Roma · 2026
+
+[**Leggi il paper (PDF)**](paper/SPATULA_paper.pdf) · [Slide (PDF)](presentation/SPATULA_presentation.pdf) · [Citare](#citare)
+
+</div>
+
+> **Abstract** (il paper è in inglese, qui tradotto). Presentiamo SPATULA, un
+> sistema di visione artificiale in tempo reale che osserva un pancake mentre
+> cuoce in padella con una sola camera e ne prevede il ciclo di cottura: in
+> quale fase si trova (primo lato, flip, secondo lato), quanto è avanzato,
+> quanti secondi mancano al momento ideale per girarlo e per toglierlo, e un
+> segnale binario di prontezza che fa scattare l'avviso "gira ora" / "pronto".
+> La pipeline addestra prima una rete di segmentazione YOLO11s-seg per
+> localizzare e ritagliare il pancake, poi passa brevi clip temporali di
+> ritagli a un modello multi-task CNN+TCN, con un backbone ResNet-18 ImageNet
+> congelato seguito da una Temporal Convolutional Network causale. Abbiamo
+> raccolto un dataset originale di 111 pancake ripresi contemporaneamente da
+> una vista dall'alto e da una angolata (222 video sincronizzati) e annotato
+> quattro eventi del ciclo per ogni pancake. La novità principale è una loss di
+> consistenza fra le viste dall'alto e angolata, che spinge verso previsioni
+> coerenti fra i punti di vista: il modello si addestra con entrambe le viste
+> ma lavora con una sola camera, in posizione qualsiasi. Su un test split
+> disgiunto per pancake, SPATULA raggiunge il 93,0% di accuratezza della fase,
+> un MAE dell'avanzamento di 0,161 e una F1 della prontezza calibrata di 0,65
+> sui campioni di flip e di fine cottura, superando nettamente le baseline
+> banali. La segmentazione raggiunge un mAP@[.5:.95] della maschera di 0,947.
+> Un test di cottura dal vivo ha prodotto avvisi stabili per il flip e il
+> ritiro e un pancake cotto come si deve.
 
 <div align="center">
 <img src="docs/timelapse.gif" alt="Timelapse del pancake campione 056, vista dall'alto e angolata affiancate, dalla pastella alla cottura completa" width="560">
@@ -260,6 +299,7 @@ Ogni immagine di questo README è generata dai file del repository:
 
 ```bash
 python tools/make_readme_assets.py                       # griglia del dataset e timelapse
+python tools/make_paper_preview.py                       # le sei pagine del paper
 python tools/replay_video.py dataset/samples/top/top_056.mp4 build/replay_top_056.csv
 python tools/replay_video.py dataset/samples/angled/angled_056.mp4 build/replay_angled_056.csv
 python tools/make_screenshots.py build/replay_top_056.csv build/replay_angled_056.csv
@@ -305,7 +345,7 @@ cui nome e logo non sono coperti da questa licenza. Dettagli in
 
 ## Autori
 
-- **Federico Carattoli** ([@rlpb](https://github.com/rlpb)), creatore e curatore di questo repository
+- **Federico Carattoli** ([@rlpb](https://github.com/rlpb))
 - **Alessandro Cattaneo** ([@aleCatt](https://github.com/aleCatt))
 
 Realizzato con PyTorch, Ultralytics YOLO, OpenCV, Albumentations e PySide6.

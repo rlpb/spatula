@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="docs/hero.png" alt="SPATULA: the model's readiness for one real pancake, from batter to done, with the FLIP and DONE prompts and the same curve from a second camera" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.png">
+  <img src="docs/hero-light.png" alt="SPATULA: the readiness the model computes for one real pancake, from batter to done, with the FLIP and DONE prompts, for the top and the angled camera" width="100%">
+</picture>
 
 [![CI](https://github.com/rlpb/spatula/actions/workflows/ci.yml/badge.svg)](https://github.com/rlpb/spatula/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-black.svg)](LICENSE)
@@ -11,7 +14,7 @@
 
 **Segmentation-based Pancake Assessment using Temporal Understanding and Lifecycle Analytics**
 
-[Paper](paper/SPATULA_paper.pdf) · [Slides](presentation/SPATULA_presentation.pdf) · [How it works](#how-it-works) · [Results](#results) · [Dataset](#dataset) · [Pancake Live](#pancake-live) · [Italiano](README.it.md)
+[Paper](#paper) · [Slides](presentation/SPATULA_presentation.pdf) · [How it works](#how-it-works) · [Results](#results) · [Dataset](#dataset) · [Pancake Live](#pancake-live) · [Italiano](README.it.md)
 
 </div>
 
@@ -27,10 +30,9 @@ and before it is done, and a readiness signal that drives the on-screen prompt.
 The model was trained on our own dataset of **111 pancakes, each filmed at the
 same time by a top and an angled camera**. A consistency loss asks the two
 views of the same instant to agree, so at inference one camera is enough and
-its position does not matter. The chart above is that idea on a real sample:
-the solid and the dashed curve are the same pancake seen by the two cameras,
-run through the model separately, and their prompts land within a second of
-each other.
+its position does not matter. The chart above shows it on sample pancake 056:
+the top and the angled video, run through the model separately, raise FLIP at
+55.0 s and 56.0 s and DONE at 75.5 s and 76.5 s.
 
 > [!NOTE]
 > SPATULA was born in 2026 as a university project for the **AI-LAB** exam
@@ -40,6 +42,40 @@ each other.
 > [paper](paper/SPATULA_paper.pdf) and the
 > [presentation](presentation/SPATULA_presentation.pdf) in this repository are
 > the ones submitted for the exam, unchanged.
+
+## Paper
+
+<div align="center">
+<a href="paper/SPATULA_paper.pdf"><img src="docs/paper-pages.png" alt="The six pages of the SPATULA paper" width="100%"></a>
+
+**[SPATULA: Segmentation-based Pancake Assessment using Temporal Understanding and Lifecycle Analytics](paper/SPATULA_paper.pdf)**
+<br>
+Federico Carattoli, Alessandro Cattaneo · Sapienza University of Rome · 2026
+
+[**Read the paper (PDF)**](paper/SPATULA_paper.pdf) · [Slides (PDF)](presentation/SPATULA_presentation.pdf) · [Cite](#citing)
+
+</div>
+
+> **Abstract.** We present SPATULA, a real-time computer-vision system that
+> watches a pancake cooking on a pan from a single camera and predicts its
+> cooking lifecycle: in which phase it is (cooking the first side, being
+> flipped, cooking the second side), how far it has progressed, how many
+> seconds remain before the optimal flip and pickup, and a binary readiness
+> signal that triggers a "flip now" / "done" prompt. The pipeline first
+> fine-tunes a YOLO11s-seg segmentation network to localise and crop the
+> pancake, then feeds short temporal clips of crops to a CNN+TCN multi-task
+> model built on a frozen ImageNet ResNet-18 backbone followed by a causal
+> Temporal Convolutional Network. We collected an original dataset of 111
+> pancakes recorded simultaneously from a top and an angled view (222
+> synchronised videos) and annotated four lifecycle events per pancake. The
+> central novelty of our approach is a paired top/angled consistency loss that
+> encourages view-consistent predictions: the model is trained with both views
+> but performs inference from a single, arbitrary camera. On a pancake-disjoint
+> test split, SPATULA reaches 93.0% phase accuracy, 0.161 progress MAE and a
+> calibrated readiness F1 of 0.65 across flip and done samples, clearly
+> outperforming trivial baselines. The segmentation stage attains 0.947 mask
+> mAP@[.5:.95]. A live cooking test produced stable flip and pickup prompts and
+> a properly cooked pancake.
 
 <div align="center">
 <img src="docs/timelapse.gif" alt="Timelapse of sample pancake 056, top and angled view side by side, from batter to done" width="560">
@@ -251,6 +287,7 @@ Every picture in this README is generated from the files in this repository:
 
 ```bash
 python tools/make_readme_assets.py                       # dataset grid and timelapse
+python tools/make_paper_preview.py                       # the six paper pages
 python tools/replay_video.py dataset/samples/top/top_056.mp4 build/replay_top_056.csv
 python tools/replay_video.py dataset/samples/angled/angled_056.mp4 build/replay_angled_056.csv
 python tools/make_screenshots.py build/replay_top_056.csv build/replay_angled_056.csv
@@ -294,7 +331,7 @@ name and logo are not covered by this license. Details in [`NOTICE`](NOTICE).
 
 ## Authors
 
-- **Federico Carattoli** ([@rlpb](https://github.com/rlpb)), creator and maintainer of this repository
+- **Federico Carattoli** ([@rlpb](https://github.com/rlpb))
 - **Alessandro Cattaneo** ([@aleCatt](https://github.com/aleCatt))
 
 Built with PyTorch, Ultralytics YOLO, OpenCV, Albumentations and PySide6.
