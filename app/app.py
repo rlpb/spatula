@@ -30,7 +30,7 @@ import numpy as np
 import torch
 
 APP_NAME = "Pancake Live"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 ABOUT_TEXT = f"SPATULA \u00b7 {APP_NAME} {APP_VERSION} \u00b7 Apache License 2.0"
 
 # --- local engine: the folder is self-contained (engine/ + assets/) ---------

@@ -3,8 +3,8 @@ message: "If you use SPATULA, its code, models or dataset samples, please cite t
 title: "SPATULA: Segmentation-based Pancake Assessment using Temporal Understanding and Lifecycle Analytics"
 type: software
 license: Apache-2.0
-repository-code: "https://github.com/rlpb/spatula"
-version: 1.0.0
+repository-code: "https://github.com/spatula-ai/spatula"
+version: 1.0.1
 date-released: "2026-12-01"
 authors:
   - family-names: Carattoli
@@ -34,4 +34,4 @@ preferred-citation:
     name: "Sapienza University of Rome, Department of Computer Science"
   year: 2026
   notes: "AI-LAB course project, Bachelor's Degree in Applied Computer Science and Artificial Intelligence (ACSAI)."
-  url: "https://github.com/rlpb/spatula/blob/main/paper/SPATULA_paper.pdf"
+  url: "https://github.com/spatula-ai/spatula/blob/main/paper/SPATULA_paper.pdf"

@@ -6,7 +6,7 @@ ideas and pull requests are welcome.
 ## Getting set up
 
 ```bash
-git clone https://github.com/rlpb/spatula
+git clone https://github.com/spatula-ai/spatula
 cd spatula
 python -m venv .venv
 # Windows:  .venv\Scripts\activate

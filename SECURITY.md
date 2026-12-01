@@ -47,7 +47,7 @@ Every file also carries a build-provenance attestation that names this
 repository, the workflow and the commit that produced it:
 
 ```bash
-gh attestation verify Pancake-Live-1.0.0-windows.zip --repo rlpb/spatula
+gh attestation verify Pancake-Live-1.0.1-windows.zip --repo spatula-ai/spatula
 ```
 
 The command exits with an error for a file this repository's release workflow

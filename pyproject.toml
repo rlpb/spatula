@@ -1,6 +1,6 @@
 [project]
 name = "spatula"
-version = "1.0.0"
+version = "1.0.1"
 description = "Single-camera pancake cooking assistant: YOLO11s-seg crops, a frozen ResNet-18 and a causal TCN that say when to flip and when it is done."
 readme = "README.md"
 license = "Apache-2.0"

@@ -5,7 +5,7 @@
   <img src="docs/hero-light.png" alt="SPATULA: la prontezza calcolata dal modello per un pancake reale, dalla pastella alla cottura completa, con gli avvisi FLIP e DONE, per la camera dall'alto e quella angolata" width="100%">
 </picture>
 
-[![CI](https://github.com/rlpb/spatula/actions/workflows/ci.yml/badge.svg)](https://github.com/rlpb/spatula/actions/workflows/ci.yml)
+[![CI](https://github.com/spatula-ai/spatula/actions/workflows/ci.yml/badge.svg)](https://github.com/spatula-ai/spatula/actions/workflows/ci.yml)
 [![Licenza: Apache 2.0](https://img.shields.io/badge/licenza-Apache%202.0-black.svg)](LICENSE)
 [![Paper](https://img.shields.io/badge/paper-PDF-B31B1B.svg)](paper/SPATULA_paper.pdf)
 [![Slide](https://img.shields.io/badge/slide-PDF-E8622A.svg)](presentation/SPATULA_presentation.pdf)
@@ -229,7 +229,7 @@ fotogramma annotati valgono così come sono.
 > [!IMPORTANT]
 > **Il dataset completo di 111 pancake è disponibile su richiesta.**
 > Scriveteci con una
-> [richiesta di accesso al dataset](https://github.com/rlpb/spatula/issues/new?template=dataset_request.yml)
+> [richiesta di accesso al dataset](https://github.com/spatula-ai/spatula/issues/new?template=dataset_request.yml)
 > o agli indirizzi e-mail sulla prima pagina del
 > [paper](paper/SPATULA_paper.pdf), dicendoci chi siete e per cosa vorreste
 > usarlo.
@@ -260,7 +260,7 @@ L'interfaccia è in inglese. Entrambi i modelli addestrati sono inclusi.
 
 1. Installa [Python](https://www.python.org/downloads/) dalla 3.10 alla 3.13,
    spuntando *Add python.exe to PATH*.
-2. Scarica `Pancake-Live-<versione>-windows.zip` dall'[ultima release](https://github.com/rlpb/spatula/releases/latest)
+2. Scarica `Pancake-Live-<versione>-windows.zip` dall'[ultima release](https://github.com/spatula-ai/spatula/releases/latest)
    ed estrailo (oppure clona il repository e apri la cartella `app`). Lo zip
    contiene anche i tre video campione, in `samples\`.
 3. Doppio clic su `setup.bat`, una volta sola. Crea un ambiente privato in
@@ -325,7 +325,7 @@ this repository* di GitHub fornisce il riferimento da
   institution = {Sapienza University of Rome, Department of Computer Science},
   year        = {2026},
   note        = {AI-LAB course project, Bachelor's Degree in Applied Computer Science and Artificial Intelligence},
-  url         = {https://github.com/rlpb/spatula}
+  url         = {https://github.com/spatula-ai/spatula}
 }
 ```
 
@@ -350,5 +350,5 @@ cui nome e logo non sono coperti da questa licenza. Dettagli in
 
 Realizzato con PyTorch, Ultralytics YOLO, OpenCV, Albumentations e PySide6.
 Domande e idee sono benvenute nelle
-[issue](https://github.com/rlpb/spatula/issues); vedi
+[issue](https://github.com/spatula-ai/spatula/issues); vedi
 [`CONTRIBUTING.md`](CONTRIBUTING.md) e [`SECURITY.md`](SECURITY.md).

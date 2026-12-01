@@ -5,7 +5,7 @@
   <img src="docs/hero-light.png" alt="SPATULA: the readiness the model computes for one real pancake, from batter to done, with the FLIP and DONE prompts, for the top and the angled camera" width="100%">
 </picture>
 
-[![CI](https://github.com/rlpb/spatula/actions/workflows/ci.yml/badge.svg)](https://github.com/rlpb/spatula/actions/workflows/ci.yml)
+[![CI](https://github.com/spatula-ai/spatula/actions/workflows/ci.yml/badge.svg)](https://github.com/spatula-ai/spatula/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-black.svg)](LICENSE)
 [![Paper](https://img.shields.io/badge/paper-PDF-B31B1B.svg)](paper/SPATULA_paper.pdf)
 [![Slides](https://img.shields.io/badge/slides-PDF-E8622A.svg)](presentation/SPATULA_presentation.pdf)
@@ -217,7 +217,7 @@ as they are.
 
 > [!IMPORTANT]
 > **The full dataset of 111 pancakes is available on request.** Write to us
-> through a [dataset request](https://github.com/rlpb/spatula/issues/new?template=dataset_request.yml)
+> through a [dataset request](https://github.com/spatula-ai/spatula/issues/new?template=dataset_request.yml)
 > or at the e-mail addresses on the first page of the
 > [paper](paper/SPATULA_paper.pdf), telling us who you are and what you would
 > like to use it for.
@@ -248,7 +248,7 @@ and it shows the current side, a readiness ring, a hold bar, and a full-screen
 1. Install [Python](https://www.python.org/downloads/) 3.10 to 3.13, ticking
    *Add python.exe to PATH*.
 2. Download `Pancake-Live-<version>-windows.zip` from the
-   [latest release](https://github.com/rlpb/spatula/releases/latest) and unzip
+   [latest release](https://github.com/spatula-ai/spatula/releases/latest) and unzip
    it (or clone the repository and open the `app` folder). The zip also holds
    the three sample videos, in `samples\`.
 3. Double-click `setup.bat` once. It creates a private environment in
@@ -312,7 +312,7 @@ If you use SPATULA, its models or its data, please cite the paper. GitHub's
   institution = {Sapienza University of Rome, Department of Computer Science},
   year        = {2026},
   note        = {AI-LAB course project, Bachelor's Degree in Applied Computer Science and Artificial Intelligence},
-  url         = {https://github.com/rlpb/spatula}
+  url         = {https://github.com/spatula-ai/spatula}
 }
 ```
 
@@ -336,5 +336,5 @@ name and logo are not covered by this license. Details in [`NOTICE`](NOTICE).
 
 Built with PyTorch, Ultralytics YOLO, OpenCV, Albumentations and PySide6.
 Questions and ideas are welcome in the
-[issues](https://github.com/rlpb/spatula/issues); see
+[issues](https://github.com/spatula-ai/spatula/issues); see
 [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md).

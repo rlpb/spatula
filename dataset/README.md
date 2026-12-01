@@ -7,7 +7,7 @@ This folder holds **three of those pancakes** (022, 040 and 056), in both
 views, with their annotations. The full dataset is not in the repository.
 
 > **The full dataset is available on request.** Open a
-> [dataset request](https://github.com/rlpb/spatula/issues/new?template=dataset_request.yml)
+> [dataset request](https://github.com/spatula-ai/spatula/issues/new?template=dataset_request.yml)
 > or write to the e-mail addresses on the first page of the
 > [paper](../paper/SPATULA_paper.pdf). Tell us who you are and what you would
 > like to use it for. Please cite the paper in any work that uses it.

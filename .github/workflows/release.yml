@@ -75,7 +75,7 @@ jobs:
           (cd dist && sha256sum * | sort -k2 > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       # Says which workflow, in which repository, at which commit produced these
-      # bytes, checkable with: gh attestation verify <file> --repo rlpb/spatula
+      # bytes, checkable with: gh attestation verify <file> --repo spatula-ai/spatula
       - name: Attest where the files came from
         uses: actions/attest@v4
         with:
